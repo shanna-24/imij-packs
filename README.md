@@ -12,17 +12,7 @@ given and can't read your files or reach the internet. Install one by double-cli
 
 Imij's packs are signed, show **From Imij** when installed, and are updated through **Check for Updates**.
 
-## From other people
+## Make your own
 
-Packs here are listed by their developers. They show **From an unknown developer** in Imij and need approving once.
-Imij hasn't checked what they do; the sandbox is what keeps them from reaching anything else.
-
-| Pack | Developer | What it adds | Link |
-|---|---|---|---|
-| | | | |
-
-## Adding your pack
-
-Make it with the [plugin kit](plugin-kit/README.md), check it with `node plugin-kit/tools/validate.mjs`, and open a
-pull request that adds one row to the table above: the pack's name, your name, one line on what it adds, and where to
-download it. Keep the link working; a pack whose link breaks is taken off the list.
+The [plugin kit](plugin-kit/README.md) has the guide, three examples, a checker and a tool that packages a pack as an
+`.imijpack` file. Share your pack by giving people that file. It installs as **From an unknown developer**.

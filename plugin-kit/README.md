@@ -175,7 +175,8 @@ stopped and the person sees that it took too long. A filter that throws shows it
 it by double-clicking it. Imij shows it as from an unknown developer, with the author your manifest names, marked not
 verified, and asks once before using it.
 
-To list your pack for others, add it to [PACKS.md](../PACKS.md) by pull request.
+Share the `.imijpack` file yourself, for example from your own site or a GitHub release. The packs listed in
+[PACKS.md](../PACKS.md) and on imij.app are Imij's own.
 
 ## Keeping a pack working
 
