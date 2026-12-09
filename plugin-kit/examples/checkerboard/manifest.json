@@ -1,0 +1,25 @@
+{
+  "imijPack": 1,
+  "id": "checkerboard",
+  "name": "Checkerboard",
+  "version": "1.0.0",
+  "author": "Imij",
+  "minImij": "1.1.0",
+  "api": 1,
+  "filters": [
+    {
+      "id": "checkerboard",
+      "name": "Checkerboard",
+      "description": "Draws a checkerboard of two colours over the layer.",
+      "script": "checkerboard.js",
+      "kind": "point",
+      "menu": "filter",
+      "group": "Render",
+      "settings": [
+        { "key": "size", "label": "Square size", "type": "integer", "min": 2, "max": 512, "step": 1, "default": 32, "unit": "px" },
+        { "key": "first", "label": "First colour", "type": "colour", "default": "#ffffff" },
+        { "key": "second", "label": "Second colour", "type": "colour", "default": "#c8c8c8" }
+      ]
+    }
+  ]
+}

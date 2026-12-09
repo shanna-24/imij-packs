@@ -1,0 +1,25 @@
+{
+  "imijPack": 1,
+  "id": "gradient-map",
+  "name": "Gradient Map",
+  "version": "1.0.0",
+  "author": "Imij",
+  "minImij": "1.1.0",
+  "api": 1,
+  "filters": [
+    {
+      "id": "gradientMap",
+      "name": "Gradient Map",
+      "description": "Maps brightness to a gradient between two colours.",
+      "script": "gradientMap.js",
+      "kind": "point",
+      "menu": "adjust",
+      "settings": [
+        { "key": "shadows", "label": "Shadows", "type": "colour", "default": "#1b1340" },
+        { "key": "highlights", "label": "Highlights", "type": "colour", "default": "#ffd39a" },
+        { "key": "amount", "label": "Amount", "type": "number", "min": 0, "max": 100, "step": 1, "default": 100, "unit": "%",
+          "description": "How much of the gradient to mix in, from none to all." }
+      ]
+    }
+  ]
+}
