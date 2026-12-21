@@ -1,15 +1,19 @@
-// Types for Imij filter packs (plugin API version 1), for editors. Use them from a script with a JSDoc comment:
+// Types for Imij filter packs (plugin API versions 1 and 2), for editors. Use them from a script with a JSDoc comment:
 //
 //   /** @type {import('./imij-plugin').PointFilter} */
 //   export default { apply(pixels, settings, ctx) { … } };
 //
 // PackManifest describes manifest.json.
 
-/** A block of the image: 8-bit RGBA, not premultiplied, sRGB, laid out like ImageData. */
+/**
+ * A block of the image: RGBA, not premultiplied, in the image's colour space, laid out like ImageData. 8-bit
+ * (Uint8ClampedArray, 0–255) for an API 1 pack; 16-bit (Uint16Array, 0–65,535) for an API 2 pack, in every image.
+ * A Uint16Array doesn't clamp: round and keep values within 0 to 65,535 before writing them.
+ */
 export interface PluginPixels {
   readonly width: number;
   readonly height: number;
-  readonly data: Uint8ClampedArray;
+  readonly data: Uint8ClampedArray | Uint16Array;
   /** Where this block's top-left pixel sits in the whole image. */
   readonly x: number;
   readonly y: number;
@@ -17,7 +21,7 @@ export interface PluginPixels {
 
 /** The same for every filter. */
 export interface PluginCtx {
-  /** The API version Imij is speaking (1). */
+  /** The pack's API version (its manifest's `api`): 1, or 2 for 16-bit pixels. */
   readonly api: number;
   /** The whole image's size, to find its centre and corners. */
   readonly image: { readonly width: number; readonly height: number };
@@ -26,7 +30,7 @@ export interface PluginCtx {
    * seed is stored with the filter, so a layer or macro gives the same result every time and in every band.
    */
   random(n: number): () => number;
-  /** A colour setting's value as numbers from 0 to 255. */
+  /** A colour setting's value as numbers from 0 to 255 (API 1), or 0 to 65,535 (API 2, which also reads #RRRRGGGGBBBB). */
   colour(hex: string): { r: number; g: number; b: number; a: number };
   /** Writes to the plugin log (Settings › Plugins, with developer options on). */
   log(...args: unknown[]): void;
@@ -94,7 +98,8 @@ export interface PackManifest {
   homepage?: string;
   /** The oldest Imij it runs on. */
   minImij: string;
-  api: 1;
+  /** 1: 8-bit pixels. 2: 16-bit pixels (Imij 2.1 or later: set `minImij` to 2.1.0). */
+  api: 1 | 2;
   /** At most 50. */
   filters: FilterManifest[];
 }

@@ -29,6 +29,17 @@ export function testPicture(width = 96, height = 64) {
   return { width, height, data };
 }
 
+/**
+ * The test picture for an API 2 (16-bit) filter: the same picture in 16-bit values, with a fine ramp added so most
+ * values sit between 8-bit levels, as a 16-bit image's do.
+ */
+export function testPicture16(width = 96, height = 64) {
+  const eight = testPicture(width, height);
+  const data = new Uint16Array(eight.data.length);
+  for (let i = 0; i < data.length; i++) data[i] = Math.min(65535, eight.data[i] * 257 + ((i % 4 === 3) ? 0 : (i >> 2) % 251));
+  return { width, height, data };
+}
+
 /** " (sort.js line 12)": the first place in `stack` inside pack folder `dir`, or nothing. */
 function whereIn(stack, dir) {
   // A file:// address in Node; a plain path where a test runner loaded the script.
@@ -37,15 +48,18 @@ function whereIn(stack, dir) {
   return m ? ` (${m[1]} line ${m[2]})` : '';
 }
 
-/** Runs `filter` on picture `pic` with `settings`, in bands of `rows` rows (or whole); the result's pixels, or throws. */
-function run(filter, pic, settings, rows, log) {
+/**
+ * Runs `filter` (of plugin API `api`) on picture `pic` with `settings`, in bands of `rows` rows (or whole); the
+ * result's pixels, or throws.
+ */
+function run(filter, pic, settings, rows, log, api) {
   const job = {
     id: 1, settings, seed: 12345, image: { width: pic.width, height: pic.height },
-    src: { data: new Uint8ClampedArray(pic.data), width: pic.width, height: pic.height },
+    src: { data: pic.data.slice(), width: pic.width, height: pic.height },
     inner: { x: 0, y: 0, width: pic.width, height: pic.height }, origin: { x: 0, y: 0 },
     ...(rows ? { bandPixels: pic.width * rows } : {}),
   };
-  const { reply } = runJob(filter, job, undefined, log);
+  const { reply } = runJob(filter, job, undefined, log, api);
   if ('error' in reply) throw new Error(reply.error);
   return reply.pixels;
 }
@@ -84,7 +98,8 @@ export async function validatePack(dir) {
     problems.push(parsed.problem);
     return { ok: false, problems, filters };
   }
-  const picture = testPicture();
+  const api = parsed.pack.api;
+  const picture = api >= 2 ? testPicture16() : testPicture();
   for (const f of parsed.pack.filters) {
     const at = `${f.name} (${f.script})`;
     let module;
@@ -121,9 +136,9 @@ export async function validatePack(dir) {
     try {
       const margin = marginOf(checked.filter, settings, picture);
       const started = performance.now();
-      const whole = run(checked.filter, picture, settings, 0, (line) => log.push(line));
+      const whole = run(checked.filter, picture, settings, 0, (line) => log.push(line), api);
       const ms = performance.now() - started;
-      const banded = run(checked.filter, picture, settings, 7, () => {});
+      const banded = run(checked.filter, picture, settings, 7, () => {}, api);
       const differs = whole.findIndex((v, i) => v !== banded[i]);
       if (differs >= 0) {
         const px = differs >> 2;

@@ -47,7 +47,14 @@ function imageLike(like, width, height, data) {
 function computeFilter(filter, src, inner, origin, out, casts, opts = {}) {
 	if (filter.kind === "point") {
 		out.data.set(src.data);
-		filter.apply(out);
+		if (out.data.BYTES_PER_ELEMENT === 4 && !filter.unrounded) {
+			if (!filter.applyDeep) throw new Error("This filter has no 16-bit form");
+			const d = out.data;
+			const deep = new Uint16Array(d.length);
+			for (let i = 0; i < d.length; i++) deep[i] = Math.min(65535, Math.max(0, Math.round(d[i] * 257)));
+			filter.applyDeep(deep);
+			for (let i = 0; i < d.length; i++) d[i] = deep[i] / 257;
+		} else filter.apply(out);
 		opts.onBand?.(1, 1);
 		return;
 	}
@@ -86,8 +93,11 @@ function computeFilter(filter, src, inner, origin, out, casts, opts = {}) {
 }
 //#endregion
 //#region src/plugins/hostCore.ts
-/** The plugin API version this host speaks. */
-const HOST_API = 1;
+/**
+* The newest plugin API version this host speaks. API 1 filters are given 8-bit pixels (Uint8ClampedArray, 0–255);
+* API 2 filters 16-bit ones (Uint16Array, 0–65,535), in 8-bit images too (their values ×257).
+*/
+const HOST_API = 2;
 /** The most a margin may be, in pixels. */
 const MAX_MARGIN = 1024;
 /** Log lines a job may write before the rest are left out. */
@@ -175,15 +185,21 @@ function seededRandom(seed, n) {
 		return ((t ^ t >>> 14) >>> 0) / 4294967296;
 	};
 }
-/** `{ r, g, b, a }` from `#RRGGBB` or `#RRGGBBAA`. */
-function colourOf(hex) {
-	if (typeof hex !== "string" || !/^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(hex)) throw new Error(`ctx.colour needs a colour like #RRGGBB, not ${typeof hex === "string" ? `'${hex.slice(0, 20)}'` : typeof hex}.`);
-	const v = (i) => parseInt(hex.slice(i, i + 2), 16);
+/**
+* `{ r, g, b, a }` from `#RRGGBB` or `#RRGGBBAA`: 0–255 for API 1. For API 2, 0–65,535 (an 8-bit colour's values
+* ×257), and a 16-bit `#RRRRGGGGBBBB` or `#RRRRGGGGBBBBAAAA` is read too.
+*/
+function colourOf(hex, api = 1) {
+	const deep = api >= 2 && typeof hex === "string" && /^#(?:[0-9a-fA-F]{12}|[0-9a-fA-F]{16})$/.test(hex);
+	if (typeof hex !== "string" || !deep && !/^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(hex)) throw new Error(`ctx.colour needs a colour like #RRGGBB, not ${typeof hex === "string" ? `'${hex.slice(0, 20)}'` : typeof hex}.`);
+	const n = deep ? 4 : 2;
+	const v = (i) => parseInt(hex.slice(1 + i * n, 1 + (i + 1) * n), 16) * (api >= 2 && !deep ? 257 : 1);
+	const top = api >= 2 ? 65535 : 255;
 	return {
-		r: v(1),
-		g: v(3),
-		b: v(5),
-		a: hex.length === 9 ? v(7) : 255
+		r: v(0),
+		g: v(1),
+		b: v(2),
+		a: hex.length === 1 + 4 * n ? v(3) : top
 	};
 }
 /** One log line from `ctx.log`'s arguments. */
@@ -199,16 +215,16 @@ function logLine(args) {
 	return text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}…` : text;
 }
 /** The `ctx` a filter gets. `log` receives at most MAX_LOG_LINES lines, then one saying the rest were left out. */
-function makeCtx(image, seed, log) {
+function makeCtx(image, seed, log, api = 1) {
 	let lines = 0;
 	return Object.freeze({
-		api: 1,
+		api,
 		image: Object.freeze({
 			width: image.width,
 			height: image.height
 		}),
 		random: (n) => seededRandom(seed, n),
-		colour: colourOf,
+		colour: (hex) => colourOf(hex, api),
 		log: (...args) => {
 			lines++;
 			if (lines <= 100) log(logLine(args));
@@ -216,7 +232,7 @@ function makeCtx(image, seed, log) {
 		}
 	});
 }
-/** A block of pixels shaped like ImageData, so the band split can make more of them. */
+/** A block of 8-bit pixels shaped like ImageData, so the band split can make more of them. */
 var Block = class {
 	data;
 	width;
@@ -225,12 +241,21 @@ var Block = class {
 		if (typeof dataOrWidth === "number") {
 			this.width = dataOrWidth;
 			this.height = width;
-			this.data = new Uint8ClampedArray(dataOrWidth * width * 4);
+			this.data = this.blank(dataOrWidth * width * 4);
 		} else {
 			this.data = dataOrWidth;
 			this.width = width;
 			this.height = height ?? dataOrWidth.length / 4 / width;
 		}
+	}
+	blank(length) {
+		return new Uint8ClampedArray(length);
+	}
+};
+/** A block of 16-bit pixels, for an API 2 filter. */
+var Block16 = class extends Block {
+	blank(length) {
+		return new Uint16Array(length);
 	}
 };
 const notPromise = (result) => {
@@ -296,13 +321,19 @@ function asFilter(filter, settings, ctx, margin) {
 		}
 	};
 }
-/** Runs `job` with `filter`, as handleFilterJob runs a built-in one. `post` gets progress; `log` gets ctx.log lines. */
-function runJob(filter, job, post, log = () => {}) {
+const isSixteen = (data) => Object.prototype.toString.call(data) === "[object Uint16Array]";
+/**
+* Runs `job` with `filter` (of plugin API `api`), as handleFilterJob runs a built-in one. `post` gets progress; `log`
+* gets ctx.log lines.
+*/
+function runJob(filter, job, post, log = () => {}, api = 1) {
 	try {
+		if (isSixteen(job.src.data) !== api >= 2) throw new Error(`an API ${api} filter was given ${isSixteen(job.src.data) ? "16" : "8"}-bit pixels.`);
 		const margin = marginOf(filter, job.settings, job.image);
-		const ctx = makeCtx(job.image, job.seed, log);
-		const src = new Block(job.src.data, job.src.width, job.src.height);
-		const out = new Block(job.inner.width, job.inner.height);
+		const ctx = makeCtx(job.image, job.seed, log, api);
+		const Make = api >= 2 ? Block16 : Block;
+		const src = new Make(job.src.data, job.src.width, job.src.height);
+		const out = new Make(job.inner.width, job.inner.height);
 		const onBand = post && ((done, total) => total > 1 && post({
 			id: job.id,
 			progress: done / total
@@ -349,7 +380,7 @@ function checkMessage(m) {
 	if (m.type === "load") {
 		if (typeof m.pack !== "string" || typeof m.script !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.js$/.test(m.script) || m.script.includes("..")) return "The load message names no script.";
 		if (m.kind !== "point" && m.kind !== "area") return "The load message has no kind.";
-		if (m.api !== 1) return `This filter host speaks plugin API 1, not ${String(m.api)}.`;
+		if (!Number.isInteger(m.api) || m.api < 1 || m.api > 2) return `This filter host speaks plugin API 1 to 2, not ${String(m.api)}.`;
 		return {
 			type: "load",
 			pack: m.pack,
@@ -371,7 +402,7 @@ function checkMessage(m) {
 		if (!isObject(j) || !isCount(j.id) || !isObject(j.settings) || typeof j.seed !== "number" || !isSize(j.image)) return "The job is not complete.";
 		const src = j.src;
 		const data = isObject(src) ? src.data : void 0;
-		const bytes = Object.prototype.toString.call(data) === "[object Uint8ClampedArray]" ? data : null;
+		const bytes = Object.prototype.toString.call(data) === "[object Uint8ClampedArray]" || isSixteen(data) ? data : null;
 		if (!bytes || !isSize(src) || bytes.length !== src.width * src.height * 4) return "The job's pixels don't match its size.";
 		if (!isRect(j.inner) || !within(j.inner, src) || !isPoint(j.origin)) return "The job's area is outside its pixels.";
 		if (j.region !== void 0 && !(isObject(j.region) && Number.isInteger(j.region.x) && Number.isInteger(j.region.y) && isCount(j.region.width, 1) && isCount(j.region.height, 1))) return "The job's region is not an area.";

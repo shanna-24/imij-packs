@@ -87,7 +87,7 @@ function validate(schema, value, path = "value") {
 * (plugin-kit/tools/manifest.mjs is generated from this file). See the filter plugins design, *Pack format*.
 */
 /** The plugin script API this Imij speaks. Imij runs every version it has ever shipped. */
-const PLUGIN_API = 1;
+const PLUGIN_API = 2;
 /** The manifest format this Imij reads (`imijPack`). */
 const MANIFEST_FORMAT = 1;
 const LIMITS = {
@@ -155,7 +155,7 @@ function compareVersions(a, b) {
 /** "1.3 or later" style: the major and minor of a version. */
 const shortVersion = (v) => v.split("-")[0].split(".").slice(0, 2).join(".");
 /** Whether `pack` needs a newer Imij than `appVersion` (its `minImij`, or a plugin API this Imij doesn't speak). */
-const tooNew = (pack, appVersion, api = 1) => compareVersions(pack.minImij, appVersion) > 0 || pack.api > api;
+const tooNew = (pack, appVersion, api = 2) => compareVersions(pack.minImij, appVersion) > 0 || pack.api > api;
 const HIDDEN = /[\u0000-\u001f\u007f-\u009f­؜ᅟᅠ឴឵᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ￰-￻]/u;
 /** Alphabets whose letters look like Latin ones: mixing one with Latin in a name is how lookalike names are made. */
 const LOOKALIKE_SCRIPTS = /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}\p{Script=Coptic}\p{Script=Lisu}]/u;
@@ -365,7 +365,7 @@ function parseManifest(json, files, appVersion) {
 			minImij: json.minImij,
 			api: json.api
 		}, appVersion)) {
-			const needs = json.api > 1 ? "a newer version" : shortVersion(json.minImij);
+			const needs = json.api > 2 ? "a newer version" : shortVersion(json.minImij);
 			return {
 				ok: false,
 				problem: `Needs Imij ${needs} or later`,

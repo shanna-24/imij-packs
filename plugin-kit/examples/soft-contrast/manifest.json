@@ -1,0 +1,23 @@
+{
+  "imijPack": 1,
+  "id": "soft-contrast",
+  "name": "Soft Contrast",
+  "version": "1.0.0",
+  "author": "Imij",
+  "minImij": "2.1.0",
+  "api": 2,
+  "filters": [
+    {
+      "id": "softContrast",
+      "name": "Soft Contrast",
+      "description": "Adds contrast along a smooth S-curve, keeping every level of a 16-bit image.",
+      "script": "softContrast.js",
+      "kind": "point",
+      "menu": "adjust",
+      "settings": [
+        { "key": "amount", "label": "Amount", "type": "number", "min": 0, "max": 100, "step": 1, "default": 50, "unit": "%",
+          "description": "How strong the curve is, from no change to a full S-curve." }
+      ]
+    }
+  ]
+}
