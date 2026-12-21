@@ -1,3 +1,4 @@
+// API 1 (its manifest says "api": 1): 8-bit values, 0 to 255, in every Imij with packs. For 16 bits, see soft-contrast.
 // A point filter: each pixel on its own. Maps its brightness to a colour between the shadows and highlights colours.
 export default {
   apply(pixels, settings, ctx) {

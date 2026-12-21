@@ -1,3 +1,4 @@
+// API 1 (its manifest says "api": 1): 8-bit values, 0 to 255, in every Imij with packs. For 16 bits, see soft-contrast.
 // A generator: it ignores the pixels it is given and draws its own. pixels.x and pixels.y say where this block sits
 // in the image, so the squares line up however Imij splits the work.
 export default {
