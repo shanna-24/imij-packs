@@ -42,8 +42,8 @@ Nothing else may be in it: no other files, no folders. Limits: 20 MB for the who
   "version": "1.0.0",
   "author": "Your Name",
   "homepage": "https://example.com/gradient-map",
-  "minImij": "1.1.0",
-  "api": 1,
+  "minImij": "2.1.0",
+  "api": 2,
   "filters": [
     {
       "id": "gradientMap",
@@ -62,7 +62,7 @@ Nothing else may be in it: no other files, no folders. Limits: 20 MB for the who
 ```
 
 - `id`: lowercase letters, digits and hyphens, 3 to 24 characters, starting with a letter.
-- `version`: a semantic version such as `1.2.0`. `minImij` is the oldest Imij it runs on. `api` is 1 for 8-bit pixels, or 2 for 16-bit ones (Imij 2.1 or later, so set `minImij` to `2.1.0`).
+- `version`: a semantic version such as `1.2.0`. `minImij` is the oldest Imij it runs on. `api` is 2, the plugin API (16-bit pixels), which needs Imij 2.1 or later, so set `minImij` to `2.1.0`.
 - `homepage` (optional, `https://`): your pack's page. Imij links to it from the filters' dialogs, and from an image
   that uses your filters when someone opens it without the pack.
 - A filter's `id` is camelCase, 1 to 24 characters. With the pack's ID it makes the filter's action ID,
@@ -96,11 +96,10 @@ Each setting becomes a control in the dialog, and a parameter for macros, AI Ass
 Each script exports one filter as its default export. It needs no imports, and can import only other files in the
 same pack. Pixels are RGBA, not premultiplied, laid out like `ImageData`.
 
-- **API 1:** 8-bit values, 0 to 255, in a `Uint8ClampedArray`. In a 16-bit image Imij gives the filter an 8-bit copy,
-  and the pixels it changes get 8-bit levels; its dialog says so.
-- **API 2:** 16-bit values, 0 to 65,535, in a `Uint16Array`, in every image: a 16-bit image keeps every level, and an
-  8-bit image's values come ×257 and go back rounded, so one code path serves both. A `Uint16Array` doesn't clamp,
-  so round and keep each value within 0 to 65,535 before writing it. The Soft Contrast example is an API 2 filter.
+Values are 16-bit, 0 to 65,535, in a `Uint16Array`, in every image: a 16-bit image keeps every level, and an 8-bit
+image's values come ×257 and go back rounded, so one code path serves both. A `Uint16Array` doesn't clamp, so round
+and keep each value within 0 to 65,535 before writing it (see the Gradient Map example). API 1, with 8-bit values,
+is going: Imij 2.1 still runs it on an 8-bit copy, and later versions won't.
 
 ### Point filters
 
@@ -146,9 +145,9 @@ A **generator** is a filter that ignores the pixels it is given and draws its ow
 - `ctx.random(n)`: a random number generator for sequence `n` (a row number, say), giving numbers from 0 up to 1. Its
   seed is kept with the filter, so a filter layer and a macro give the same result every time and in every band. Don't
   use `Math.random`: results would change each time the layer is drawn.
-- `ctx.colour(hex)`: `{ r, g, b, a }` from a colour setting: 0 to 255 for API 1, 0 to 65,535 for API 2.
+- `ctx.colour(hex)`: `{ r, g, b, a }` from a colour setting, each 0 to 65,535.
 - `ctx.log(...)`: writes to the plugin log in Settings › Plugins (with developer options on). At most 100 lines a run.
-- `ctx.api`: the pack's API version, 1 or 2.
+- `ctx.api`: the pack's API version, 2.
 
 ### What Imij does for you
 

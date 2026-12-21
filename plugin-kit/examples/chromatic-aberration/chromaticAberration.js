@@ -1,6 +1,6 @@
-// API 1 (its manifest says "api": 1): 8-bit values, 0 to 255, in every Imij with packs. For 16 bits, see soft-contrast.
 // An area filter: each output pixel reads pixels around it. `margin` says how far, so Imij hands over enough of the
 // image around each band. Red is read from nearer the centre (so it moves out), blue from further out (so it moves in).
+// It only moves values, so it works the same whatever they hold (0 to 65,535 in API 2).
 export default {
   margin(settings) {
     return Math.ceil(settings.amount);

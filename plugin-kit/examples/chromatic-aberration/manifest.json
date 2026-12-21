@@ -4,8 +4,8 @@
   "name": "Chromatic Aberration",
   "version": "1.0.0",
   "author": "Imij",
-  "minImij": "1.1.0",
-  "api": 1,
+  "minImij": "2.1.0",
+  "api": 2,
   "filters": [
     {
       "id": "chromaticAberration",
