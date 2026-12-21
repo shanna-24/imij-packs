@@ -14,5 +14,5 @@ Imij's packs are signed, show **From Imij** when installed, and are updated thro
 
 ## Make your own
 
-The [plugin kit](plugin-kit/README.md) has the guide, three examples, a checker and a tool that packages a pack as an
+The [plugin kit](plugin-kit/README.md) has the guide, four examples, a checker and a tool that packages a pack as an
 `.imijpack` file. Share your pack by giving people that file. It installs as **From an unknown developer**.
